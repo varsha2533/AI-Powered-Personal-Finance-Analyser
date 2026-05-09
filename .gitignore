@@ -1,0 +1,123 @@
+# Virtual Environments
+venv*/
+venv311
+env*/
+venv_ml
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Large Data Files
+transaction_data.json
+*.csv
+*.xlsx
+*.parquet
+*.jsonl
+*.png
+*.pdf
+reports/
+
+# Frontend
+frontend/node_modules/
+frontend/build/
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Cache
+.pytest_cache/
+.cache/
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ML Artifacts (EXCEPT essential models)
+# Keep these specific models for deployment:
+# ml_final2/xgb_v7_basic.pkl
+# ml_final2/gru_v4_best.keras
+# ml_final2/ae_v3_scaler.npz
+*.pkl
+*.keras
+*.npz
+*.h5
+*.model
+*.joblib
+catboost_info/
+keras_tuner_precision_focused/
+
+# Exceptions - Keep these models:
+!ml_final2/xgb_v7_basic.pkl
+!ml_final2/gru_v4_best.keras
+!ml_final2/ae_v3_scaler.npz
+!ml_final2/shap_xgb_v7.py
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+dev.db
+
+# Redis
+dump.rdb
+
+# Jupyter Notebooks
+*.ipynb_checkpoints/
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Documentation Build
+docs/_build/
+
+# Backup Files
+*.bak
+*.backup
+*.save
+
+# Temporary Files
+file.txt
+llen
+
+# Root Directory Files Only (keep only essential)
+/*.py
+!/start_backend.sh
+!/streamlit_dashboard.py
+
+/*.md
+!/README.md
+
+/*.log
+/*.json
+/*.png
+/*.pdf
+
+# Specific root files to ignore
+/fix_model.py
+
+# Shell and SQL files
+/*.sh
+/*.sql

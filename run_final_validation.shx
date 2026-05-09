@@ -1,0 +1,69 @@
+#!/bin/bash
+source venv311/bin/activate
+export PYTHONUNBUFFERED=1
+
+rm -f /tmp/uvicorn_8000.log /tmp/windsurf_explain_stacktrace.log \
+      /tmp/windsurf_explain_resp.json /tmp/windsurf_explain_stored.json \
+      /tmp/windsurf_tx.json
+pkill -f uvicorn || true
+
+nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --log-level debug \
+  > /tmp/uvicorn_8000.log 2>&1 &
+sleep 5
+grep "Loaded GOOGLE_API_KEY:" /tmp/uvicorn_8000.log || echo "⚠️ GOOGLE_API_KEY not found in logs!"
+
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/login \
+  -H "Content-Type: application/json" \
+  --data-binary '{"username":"windsurf_user","password":"windsurf_pwd"}' | jq -r .access_token)
+
+if [ "$TOKEN" = "null" ] || [ -z "$TOKEN" ]; then
+  echo "Registering new user..."
+  curl -s -X POST http://127.0.0.1:8000/auth/register \
+    -H "Content-Type: application/json" \
+    --data-binary '{"username":"windsurf_user","email":"windsurf@ex.com","password":"windsurf_pwd"}' > /dev/null
+  TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/login \
+    -H "Content-Type: application/json" \
+    --data-binary '{"username":"windsurf_user","password":"windsurf_pwd"}' | jq -r .access_token)
+fi
+echo "✅ JWT PREFIX: ${TOKEN:0:15}"
+
+curl -s -X POST http://127.0.0.1:8000/transactions \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary '{"user_id":1,"amount":2399.99,"category":"Testing"}' | tee /tmp/windsurf_tx.json
+LAST_TX_ID=$(jq -r .id /tmp/windsurf_tx.json)
+echo "✅ NEW TRANSACTION ID: $LAST_TX_ID"
+
+HTTP_CODE=$(curl -s -X POST http://127.0.0.1:8000/ml/explain \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary "{\"transaction_id\": ${LAST_TX_ID}, \"model_type\": \"SHAP\"}" \
+  -o /tmp/windsurf_explain_resp.json -w "%{http_code}")
+echo "Explain HTTP_CODE: $HTTP_CODE"
+cat /tmp/windsurf_explain_resp.json
+
+if [ "$HTTP_CODE" != "200" ]; then
+  echo "Extracting /ml/explain stacktrace..."
+  awk '/POST \/ml\/explain/{p=1} p' /tmp/uvicorn_8000.log | head -n 120 > /tmp/windsurf_explain_stacktrace.log || true
+fi
+
+curl -s "http://127.0.0.1:8000/explainability/stored-explanations/${LAST_TX_ID}" \
+  | tee /tmp/windsurf_explain_stored.json
+
+{
+  echo "==================== FINAL PIPELINE VALIDATION ===================="
+  echo ">> Explain Response:"
+  cat /tmp/windsurf_explain_resp.json || true
+  echo ""
+  echo ">> Stored Explanation:"
+  cat /tmp/windsurf_explain_stored.json || true
+  echo ""
+  echo ">> Stacktrace (if any):"
+  cat /tmp/windsurf_explain_stacktrace.log || true
+} > reports/final_pipeline_validation_report.txt
+
+if grep -q '"source": "Gemini"' /tmp/windsurf_explain_stored.json; then
+  echo "✅ FULL PIPELINE PASS: Gemini explanation stored successfully!"
+else
+  echo "⚠️ Gemini explanation missing or 500 occurred. See /tmp/windsurf_explain_stacktrace.log for details."
+fi

@@ -1,0 +1,31 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+python-dotenv
+
+numpy<2.0
+pandas
+scikit-learn
+faker
+
+xgboost==1.7.6
+shap==0.43.0
+
+bcrypt==4.1.2 
+passlib==1.7.4
+
+# ML & Deep Learning
+tensorflow
+keras
+
+# Background Tasks
+redis
+rq
+
+# Google AI
+google-generativeai
+
+# Additional ML libraries
+joblib
+tqdm

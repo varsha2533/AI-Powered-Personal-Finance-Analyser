@@ -1,0 +1,4 @@
+rq>=1.16.2
+redis>=5.0.0
+# Optional dashboard for monitoring RQ queues
+rq-dashboard>=0.7.0
